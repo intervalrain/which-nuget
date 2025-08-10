@@ -3,7 +3,7 @@
   "displayName": "WhichNuget",
   "description": "Find which NuGet package contains the method you need",
   "version": "0.0.1",
-  "publisher": "Rain Hu",
+  "publisher": "intervalrain",
   "repository": {
     "type": "git",
     "url": "https://github.com/intervalrain/which-nuget"
