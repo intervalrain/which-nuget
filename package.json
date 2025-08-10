@@ -3,10 +3,26 @@
   "displayName": "WhichNuget",
   "description": "Find which NuGet package contains the method you need",
   "version": "0.0.1",
+  "publisher": "your-publisher-name",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/which-nuget"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/which-nuget/issues"
+  },
+  "homepage": "https://github.com/your-username/which-nuget#readme",
+  "license": "MIT",
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#5c2d91",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.74.0"
   },
-  "categories": ["Other"],
+  "categories": ["Programming Languages", "Snippets", "Other"],
+  "keywords": ["nuget", "dotnet", "csharp", "package", "search"],
   "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
