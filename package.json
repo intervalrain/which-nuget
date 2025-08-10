@@ -3,15 +3,15 @@
   "displayName": "WhichNuget",
   "description": "Find which NuGet package contains the method you need",
   "version": "0.0.1",
-  "publisher": "your-publisher-name",
+  "publisher": "Rain Hu",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-username/which-nuget"
+    "url": "https://github.com/intervalrain/which-nuget"
   },
   "bugs": {
-    "url": "https://github.com/your-username/which-nuget/issues"
+    "url": "https://github.com/intervalrain/which-nuget/issues"
   },
-  "homepage": "https://github.com/your-username/which-nuget#readme",
+  "homepage": "https://github.com/intervalrain/which-nuget#readme",
   "license": "MIT",
   "icon": "icon.png",
   "galleryBanner": {
