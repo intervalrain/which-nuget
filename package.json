@@ -2,7 +2,7 @@
   "name": "which-nuget",
   "displayName": "WhichNuget",
   "description": "Find which NuGet package contains the method you need",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "intervalrain",
   "repository": {
     "type": "git",
@@ -23,7 +23,11 @@
   },
   "categories": ["Programming Languages", "Snippets", "Other"],
   "keywords": ["nuget", "dotnet", "csharp", "package", "search"],
-  "activationEvents": [],
+  "activationEvents": [
+    "onCommand:whichnuget.searchMethod",
+    "onCommand:whichnuget.searchSelectedMethod",
+    "onCommand:whichnuget.openSearch"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
@@ -34,6 +38,10 @@
       {
         "command": "whichnuget.searchSelectedMethod",
         "title": "WhichNuget: Search for Selected Method"
+      },
+      {
+        "command": "whichnuget.openSearch",
+        "title": "Open Which NuGet"
       }
     ],
     "menus": {

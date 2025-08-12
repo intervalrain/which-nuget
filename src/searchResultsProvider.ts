@@ -1,10 +1,15 @@
 import * as vscode from 'vscode';
-import { NuGetPackage } from './nugetSearchProvider';
+import { NuGetPackage, NuGetSearchProvider } from './nugetSearchProvider';
 import * as path from 'path';
 import * as fs from 'fs';
 
 export class SearchResultsProvider {
     private panel: vscode.WebviewPanel | undefined;
+    private nugetSearchProvider: NuGetSearchProvider | undefined;
+
+    setSearchProvider(provider: NuGetSearchProvider) {
+        this.nugetSearchProvider = provider;
+    }
 
     async showResults(methodName: string, packages: NuGetPackage[]) {
         // Create or reveal webview panel
@@ -45,6 +50,9 @@ export class SearchResultsProvider {
                     case 'openUrl':
                         vscode.env.openExternal(vscode.Uri.parse(message.url));
                         break;
+                    case 'newSearch':
+                        await this.performNewSearch(message.methodName);
+                        break;
                 }
             }
         );
@@ -70,6 +78,41 @@ export class SearchResultsProvider {
                     color: var(--vscode-foreground);
                     border-bottom: 2px solid var(--vscode-panel-border);
                     padding-bottom: 10px;
+                }
+                .search-bar-container {
+                    margin: 20px 0;
+                    display: flex;
+                    gap: 10px;
+                }
+                .search-input {
+                    flex: 1;
+                    padding: 8px 12px;
+                    border: 1px solid var(--vscode-input-border);
+                    background-color: var(--vscode-input-background);
+                    color: var(--vscode-input-foreground);
+                    border-radius: 4px;
+                    font-size: 14px;
+                }
+                .search-input:focus {
+                    outline: 1px solid var(--vscode-focusBorder);
+                    border-color: var(--vscode-focusBorder);
+                }
+                .search-button {
+                    padding: 8px 20px;
+                    background-color: var(--vscode-button-background);
+                    color: var(--vscode-button-foreground);
+                    border: none;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    font-size: 14px;
+                    transition: background-color 0.2s;
+                }
+                .search-button:hover {
+                    background-color: var(--vscode-button-hoverBackground);
+                }
+                .search-button:disabled {
+                    opacity: 0.5;
+                    cursor: not-allowed;
                 }
                 .search-info {
                     margin-bottom: 20px;
@@ -196,15 +239,56 @@ export class SearchResultsProvider {
         </head>
         <body>
             <h1>🔍 WhichNuget Search Results</h1>
+            
+            <div class="search-bar-container">
+                <input 
+                    type="text" 
+                    class="search-input" 
+                    id="searchInput" 
+                    placeholder="Search for another method..." 
+                    value="${methodName}"
+                />
+                <button class="search-button" id="searchBtn" onclick="performSearch()">
+                    Search
+                </button>
+            </div>
+            
             <div class="search-info">
                 <strong>Method searched:</strong> "${methodName}"<br>
                 <strong>Packages found:</strong> ${packages.length}
             </div>
-            <div class="package-grid">
+            <div id="resultsContainer" class="package-grid">
                 ${packageCards || '<div class="no-results">No packages found</div>'}
             </div>
             <script>
                 const vscode = acquireVsCodeApi();
+                let isSearching = false;
+                
+                function performSearch() {
+                    const searchInput = document.getElementById('searchInput');
+                    const searchBtn = document.getElementById('searchBtn');
+                    const methodName = searchInput.value.trim();
+                    
+                    if (!methodName || isSearching) {
+                        return;
+                    }
+                    
+                    isSearching = true;
+                    searchBtn.disabled = true;
+                    searchBtn.textContent = 'Searching...';
+                    
+                    vscode.postMessage({
+                        command: 'newSearch',
+                        methodName: methodName
+                    });
+                }
+                
+                // Allow Enter key to trigger search
+                document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        performSearch();
+                    }
+                });
                 
                 function installPackage(packageId, version) {
                     vscode.postMessage({
@@ -362,5 +446,44 @@ export class SearchResultsProvider {
         terminal.sendText(installCmd);
         
         vscode.window.showInformationMessage(`Executing: ${installCmd}`);
+    }
+
+    private async performNewSearch(methodName: string) {
+        if (!this.nugetSearchProvider) {
+            vscode.window.showErrorMessage('Search provider not initialized');
+            return;
+        }
+
+        try {
+            await vscode.window.withProgress({
+                location: vscode.ProgressLocation.Notification,
+                title: `Searching NuGet packages for method: ${methodName}`,
+                cancellable: true
+            }, async (progress, token) => {
+                progress.report({ increment: 0 });
+
+                const results = await this.nugetSearchProvider!.searchByMethod(methodName, token);
+                
+                if (results.length === 0) {
+                    vscode.window.showInformationMessage(`No NuGet packages found containing method: ${methodName}`);
+                    // Update the webview to show no results
+                    if (this.panel) {
+                        this.panel.title = `WhichNuget: Results for "${methodName}"`;
+                        this.panel.webview.html = this.getWebviewContent(methodName, []);
+                    }
+                    return;
+                }
+
+                progress.report({ increment: 100 });
+                
+                // Update the existing panel with new results
+                if (this.panel) {
+                    this.panel.title = `WhichNuget: Results for "${methodName}"`;
+                    this.panel.webview.html = this.getWebviewContent(methodName, results);
+                }
+            });
+        } catch (error) {
+            vscode.window.showErrorMessage(`Error searching for method: ${error}`);
+        }
     }
 }

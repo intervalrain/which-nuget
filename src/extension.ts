@@ -7,6 +7,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     const nugetSearchProvider = new NuGetSearchProvider();
     const searchResultsProvider = new SearchResultsProvider();
+    searchResultsProvider.setSearchProvider(nugetSearchProvider);
 
     // Command to search for a method by input
     let searchMethodCommand = vscode.commands.registerCommand('whichnuget.searchMethod', async () => {
@@ -39,8 +40,21 @@ export function activate(context: vscode.ExtensionContext) {
         await searchAndShowResults(methodName, nugetSearchProvider, searchResultsProvider);
     });
 
+    // Command to open the Which NuGet search
+    let openSearchCommand = vscode.commands.registerCommand('whichnuget.openSearch', async () => {
+        const methodName = await vscode.window.showInputBox({
+            prompt: 'Enter the method name to search for',
+            placeHolder: 'e.g., GetAsync, ToString, Parse'
+        });
+
+        if (methodName) {
+            await searchAndShowResults(methodName, nugetSearchProvider, searchResultsProvider);
+        }
+    });
+
     context.subscriptions.push(searchMethodCommand);
     context.subscriptions.push(searchSelectedMethodCommand);
+    context.subscriptions.push(openSearchCommand);
 }
 
 async function searchAndShowResults(
